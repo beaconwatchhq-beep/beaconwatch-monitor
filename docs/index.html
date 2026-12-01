@@ -307,6 +307,14 @@ nav.tabs button.on svg{color:var(--accent)}
 .mk svg{width:13px;height:13px;color:#fff}
 .mk.fresh::after{content:'';position:absolute;inset:-4px;border-radius:50%;border:2px solid var(--c);animation:ring 2.2s cubic-bezier(0,0,.2,1) infinite}
 .mk.approx{opacity:.8;border-style:dashed}
+.sheet-fb{margin:14px 0 4px}
+.sheet-fb-l{display:block;font-size:11px;letter-spacing:.04em;color:var(--text-3);margin-bottom:7px}
+.sheet-fb-row{display:flex;gap:7px}
+.fb-b{flex:1;padding:9px 6px;font-size:12px;font-weight:500;border:1px solid var(--border);background:var(--surface);color:var(--text-2);border-radius:var(--r-sm);cursor:pointer;transition:background .12s,border-color .12s,color .12s}
+.fb-b:active{transform:translateY(1px)}
+.fb-b.on.good{background:#E6F6EC;border-color:#2E9E5B;color:#1C7A41}
+.fb-b.on.noise{background:#FBE9E9;border-color:#D64545;color:#B02A2A}
+.fb-b.on.known{background:#EEF1F6;border-color:#8A93A3;color:#525A68}
 .sheet-head{display:flex;gap:13px;align-items:flex-start;margin-bottom:13px}
 .sheet-ic{width:46px;height:46px;border-radius:13px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--c) 13%,var(--surface));color:var(--c)}
 .sheet-ic svg{width:23px;height:23px}
@@ -952,6 +960,7 @@ const Store = {
   authKey:'beaconwatch_auth_ok', subsKey:'beaconwatch_subscriptions',
   seenKey:'beaconwatch_seen_ids', geoKey:'beaconwatch_geo',
   logKey:'beaconwatch_logbook', territoryKey:'beaconwatch_territory',
+  feedbackKey:'beaconwatch_feedback',
   overviewKey:'beaconwatch_overview_open',
   comKey:'beaconwatch_commercial_only', comTouchedKey:'beaconwatch_commercial_touched',
   btKey:'beaconwatch_building_types',
@@ -1757,6 +1766,7 @@ const Sheet = {
     const pri=Filter.priority(a), tier=priTier(pri), tierWord=tier==='hi'?'High':tier==='med'?'Medium':'Low';
     const lbPhotos=(lb&&lb.photos)||[];
     const loc=leadLocation(a);
+    const fb=(Store.get(Store.feedbackKey,{})||{})[a.id]||null;
     const hasContact=!!(lb&&(lb.name||lb.phone));
     $('sheetIn').innerHTML=`
       <div class="sheet-head">
@@ -1802,6 +1812,14 @@ const Sheet = {
           ${lb?`<button class="sa" id="lbDel" type="button">Remove</button>`:''}
         </div>
       </div>
+      <div class="sheet-fb">
+        <span class="sheet-fb-l">Rate this lead — trains your feed</span>
+        <div class="sheet-fb-row">
+          <button class="fb-b${fb==='good'?' on good':''}" data-fb="good" type="button">Good lead</button>
+          <button class="fb-b${fb==='noise'?' on noise':''}" data-fb="noise" type="button">Noise</button>
+          <button class="fb-b${fb==='known'?' on known':''}" data-fb="known" type="button">Already knew</button>
+        </div>
+      </div>
       <div class="sheet-icons">
         ${a.link?`<div class="sheet-icon-item"><a class="sheet-icon-btn" href="${esc(a.link)}" target="_blank" rel="noopener" aria-label="Open source article">${SVG('<path d="M15 3h6v6M10 14L21 3M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/>')}</a><span class="sheet-icon-lbl">Article</span></div>`:''}
         ${a.lat!=null?`<div class="sheet-icon-item"><a class="sheet-icon-btn" href="https://www.google.com/maps?q=${a.lat},${a.lon}" target="_blank" rel="noopener" aria-label="Directions">${SVG('<path d="M12 21s7-7.58 7-12A7 7 0 105 9c0 4.42 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>')}</a><span class="sheet-icon-lbl">Directions</span></div>`:''}
@@ -1827,6 +1845,12 @@ const Sheet = {
       const txt=a._hz.label.toUpperCase()+' — '+tp.title+(areaLine?'\n'+areaLine:'')+(a.link?'\n'+a.link:'');
       try{ await navigator.clipboard.writeText(txt); toast('Copied'); }catch{ toast('Copy blocked by browser'); }
     });
+    document.querySelectorAll('.fb-b').forEach(b=>b.addEventListener('click',()=>{
+      const map=Store.get(Store.feedbackKey,{})||{}; const v=b.dataset.fb;
+      if(map[a.id]===v) delete map[a.id]; else map[a.id]=v;
+      Store.set(Store.feedbackKey,map); Sheet.open(a);
+      toast(map[a.id]?('Marked '+({good:'good lead',noise:'noise',known:'already knew'}[v])):'Rating cleared');
+    }));
     $('lbSave').addEventListener('click',()=>{
       const entry={ name:$('lbName').value.trim(), phone:$('lbPhone').value.trim(), notes:$('lbNotes').value.trim(), status:$('lbStatus').value, address:$('lbAddress').value.trim() };
       if(!entry.name&&!entry.phone&&!entry.notes&&!entry.address){ toast('Add a contact, address, or a note first'); return; }
@@ -2128,8 +2152,9 @@ $('rptClose').addEventListener('click',()=>Report.close());
 $('rptPrint').addEventListener('click',()=>window.print());
 
 $('csv').addEventListener('click',()=>{
-  const rows=[['hazard','severity','title','area','source','loss','timestamp','lat','lon','link'],
-    ...Filter.apply(Data.alerts).map(a=>[a.hazard,a.severity,a.title,a.area,a.source,a.estimatedLoss||'',a.timestamp||'',a.lat==null?'':a.lat,a.lon==null?'':a.lon,a.link||''])];
+  const _fbMap=Store.get(Store.feedbackKey,{})||{};
+  const rows=[['hazard','severity','title','area','source','loss','timestamp','lat','lon','feedback','link'],
+    ...Filter.apply(Data.alerts).map(a=>[a.hazard,a.severity,a.title,a.area,a.source,a.estimatedLoss||'',a.timestamp||'',a.lat==null?'':a.lat,a.lon==null?'':a.lon,_fbMap[a.id]||'',a.link||''])];
   const csv=rows.map(r=>r.map(c=>'"'+String(c==null?'':c).replace(/"/g,'""')+'"').join(',')).join('\n');
   const u=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
   const l=document.createElement('a'); l.href=u; l.download='beaconwatch-leads.csv'; l.click();

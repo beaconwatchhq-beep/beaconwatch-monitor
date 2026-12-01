@@ -1497,8 +1497,8 @@ const Views = {
 
   initMap(){
     this.map=L.map('map',{zoomControl:true}).setView([38.5,-96.5],4);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-      {attribution:'© OpenStreetMap © CARTO',subdomains:'abcd',maxZoom:19}).addTo(this.map);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+      {attribution:'Tiles © Esri',maxZoom:16}).addTo(this.map);
     this.layer=L.layerGroup().addTo(this.map);
     const lg=$('maplegend');
     if(lg) lg.innerHTML=Object.entries(CFG.hazards).map(([k,h])=>`<span class="lg" style="--c:${h.hex}"><i></i>${esc(h.label)}</span>`).join('');

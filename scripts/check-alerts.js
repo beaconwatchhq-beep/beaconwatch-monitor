@@ -491,7 +491,20 @@ async function main() {
     timestamp: new Date().toISOString(),
   }));
   const existingLog = loadJSON(ALERTS_LOG_PATH, []);
-  saveJSON(ALERTS_LOG_PATH, [...logEntries, ...existingLog].slice(0, LOG_RETENTION));
+  // Collapse re-issued duplicates: NWS reissues the same zone's warning with a
+  // fresh id each run, and news feeds repeat identical headlines. Keep the
+  // newest of each (source|title|area). FIRMS detections are left untouched
+  // because their coordinates make each one genuinely distinct.
+  const mergedLog = [];
+  const dedupKeys = new Set();
+  for (const e of [...logEntries, ...existingLog]) {
+    if (e.source === 'FIRMS') { mergedLog.push(e); continue; }
+    const k = (e.source || '') + '|' + (e.title || '') + '|' + (e.area || '');
+    if (dedupKeys.has(k)) continue;
+    dedupKeys.add(k);
+    mergedLog.push(e);
+  }
+  saveJSON(ALERTS_LOG_PATH, mergedLog.slice(0, LOG_RETENTION));
 
   // Mark everything we just logged as seen so it isn't re-logged next run.
   newEvents.forEach(e => seen.add(e.id));

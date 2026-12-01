@@ -54,7 +54,8 @@ async function facts(lat, lng, env) {
   const key = env.REGRID_TOKEN;
   if (!key) { console.log('PROPERTY_LOOKUP: missing key REGRID_TOKEN'); return null; }
   try {
-    const url = `https://app.regrid.com/api/v2/parcels/point?lat=${lat}&lon=${lng}&token=${key}`;
+    // limit=1: Regrid defaults to returning (and billing) up to 20 records per request
+    const url = `https://app.regrid.com/api/v2/parcels/point?lat=${lat}&lon=${lng}&limit=1&token=${key}`;
     const res = await fetch(url);
     if (!res.ok) { console.log('PROPERTY_LOOKUP: facts HTTP', res.status); return null; }
     const data = await res.json();

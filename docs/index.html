@@ -315,6 +315,8 @@ nav.tabs button.on svg{color:var(--accent)}
 .fb-b.on.good{background:#E6F6EC;border-color:#2E9E5B;color:#1C7A41}
 .fb-b.on.noise{background:#FBE9E9;border-color:#D64545;color:#B02A2A}
 .fb-b.on.known{background:#EEF1F6;border-color:#8A93A3;color:#525A68}
+.lead-pri.locked{background:#EEF1F6;color:#8A93A3;border:1px dashed #C3C9D4;cursor:pointer}
+.prop-trigger.prop-locked{opacity:1;border:1px dashed var(--border);color:var(--text-2);background:var(--surface-2);cursor:pointer;font-weight:500}
 .sheet-head{display:flex;gap:13px;align-items:flex-start;margin-bottom:13px}
 .sheet-ic{width:46px;height:46px;border-radius:13px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--c) 13%,var(--surface));color:var(--c)}
 .sheet-ic svg{width:23px;height:23px}
@@ -577,6 +579,7 @@ select#lbStatus{width:100%;appearance:none;background-image:url("data:image/svg+
         <div class="gate-msg" id="gateMsg">That code didn't match. Try again.</div>
       </form>
       <button class="gate-alt" id="obOpen" type="button">New here? Request access →</button>
+      <button class="gate-alt" id="gateGuest" type="button">View the live demo →</button>
     </div>
 
     <div id="gateOb" style="display:none">
@@ -1017,13 +1020,23 @@ function leadLocation(a){
 
 async function sha256(t){ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));
   return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); }
+let UNLOCKED=false;
+function reRenderUnlock(){ try{ Views.renderLists&&Views.renderLists(); }catch(e){} if(typeof Sheet!=='undefined'&&Sheet._current) Sheet.open(Sheet._current); }
+function requireUnlock(msg){ if(UNLOCKED) return true; const m=$('gateMsg'); if(m){ m.textContent=msg||'Enter your access code to unlock this.'; m.classList.add('show'); } $('gate').style.display='flex'; const pw=$('gatePw'); if(pw) setTimeout(()=>pw.focus(),60); return false; }
 $('gateForm').addEventListener('submit', async e=>{
   e.preventDefault();
-  if(await sha256($('gatePw').value)===CFG.passHash){ Store.set(Store.authKey,1); openApp(); }
+  if(await sha256($('gatePw').value)===CFG.passHash){
+    Store.set(Store.authKey,1); UNLOCKED=true;
+    const wasOpen=$('app').classList.contains('on');
+    openApp();
+    if(wasOpen) reRenderUnlock();
+  }
   else{ $('gateMsg').classList.add('show'); const b=$('gateBox');
     b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); $('gatePw').value=''; }
 });
-function openApp(){ $('gate').style.display='none'; $('app').classList.add('on'); Boot.start(); }
+$('gateGuest').addEventListener('click', ()=>openApp());
+document.addEventListener('click', e=>{ const el=e.target.closest && e.target.closest('[data-unlock]'); if(el){ e.preventDefault(); const k=el.getAttribute('data-unlock'); requireUnlock(k==='dossier'?'Enter your access code to open the full property dossier.':k==='score'?'Enter your access code to see lead priority scoring.':'Enter your access code to unlock this.'); } });
+function openApp(){ $('gate').style.display='none'; $('app').classList.add('on'); if(!window.__booted){ window.__booted=true; Boot.start(); } }
 
 /* ------------------------------ Onboard ------------------------------
    Request-access flow. Sends the application to CFG.adminEmail via the
@@ -1779,7 +1792,7 @@ const Sheet = {
       <div class="sheet-loc${loc.muted?' muted':''}">${esc(loc.text)}</div>
       <div class="sheet-area">${esc(a.source==='NEWS'?(tp.pub||'—'):(a.area||'—'))}</div>
       <div class="sheet-grid">
-        <div class="kv"><b>Priority</b><span><span class="lead-pri ${tier}">${TIER_LABEL[tier]}</span></span></div>
+        <div class="kv"><b>Priority</b><span>${UNLOCKED?`<span class="lead-pri ${tier}">${TIER_LABEL[tier]}</span>`:`<span class="lead-pri locked" data-unlock="score">🔒 Pilot</span>`}</span></div>
         <div class="kv"><b>Source</b><span>${esc(tp.pub||a.source||'—')}</span></div>
         <div class="kv"><b>Logged</b><span>${ago(a.timestamp)} ago</span></div>
         ${a.estimatedLoss?`<div class="kv"><b>Loss flag</b><span style="color:var(--positive)">${esc(a.estimatedLoss)}</span></div>`:''}
@@ -1796,7 +1809,7 @@ const Sheet = {
           ${['new','contacted','quoted','won','lost'].map(s=>`<option value="${s}" ${lb&&lb.status===s?'selected':''}>${s.charAt(0).toUpperCase()+s.slice(1)}</option>`).join('')}
         </select>
         <textarea class="gate-field" id="lbNotes" placeholder="Notes — client, adjuster, scope, next step…">${lb?esc(lb.notes||''):''}</textarea>
-        ${lb&&lb.address?PropertyView.trigger(a,lb):''}
+        ${lb&&lb.address?(UNLOCKED?PropertyView.trigger(a,lb):`<button class="prop-trigger prop-locked" data-unlock="dossier" type="button">🔒 Unlock full property dossier — owner, parcel &amp; imagery</button>`):''}
         <div class="lb-photos">
           <div class="lb-photos-h">Site photos / plans ${lbPhotos.length?`<span>${lbPhotos.length} of ${LB_PHOTO_MAX}</span>`:''}</div>
           ${lbPhotos.length?`<div class="lb-photos-grid" id="lbPhotoGrid">${lbPhotos.map((src,idx)=>`<div class="lb-photo"><img src="${esc(src)}" alt="Site photo ${idx+1}"><button class="lb-photo-rm" data-idx="${idx}" type="button" aria-label="Remove photo">×</button></div>`).join('')}</div>`:''}
@@ -1878,7 +1891,7 @@ const Sheet = {
       $('lbName').scrollIntoView({behavior:'smooth',block:'center'});
       $('lbName').focus();
     });
-    if(lb&&lb.address) PropertyView.bind(a,lb);
+    if(lb&&lb.address && UNLOCKED) PropertyView.bind(a,lb);
     $('scrim').classList.add('on'); $('sheet').classList.add('on');
   },
   close(){ $('scrim').classList.remove('on'); $('sheet').classList.remove('on'); },
@@ -2028,6 +2041,7 @@ addEventListener('online',()=>{
 ------------------------------------------------------------------------- */
 const Report={
   open(a){
+    if(!requireUnlock('Enter your access code to open the Job Report.')) return;
     const lb=Logbook.get(a.id);
     const tp=newsParts(a.title||a.headline||'Untitled lead');
     const pri=Filter.priority(a), tier=priTier(pri), tierWord=tier==='hi'?'High':tier==='med'?'Medium':'Low';
@@ -2152,6 +2166,7 @@ $('rptClose').addEventListener('click',()=>Report.close());
 $('rptPrint').addEventListener('click',()=>window.print());
 
 $('csv').addEventListener('click',()=>{
+  if(!requireUnlock('Enter your access code to export leads.')) return;
   const _fbMap=Store.get(Store.feedbackKey,{})||{};
   const rows=[['hazard','severity','title','area','source','loss','timestamp','lat','lon','feedback','link'],
     ...Filter.apply(Data.alerts).map(a=>[a.hazard,a.severity,a.title,a.area,a.source,a.estimatedLoss||'',a.timestamp||'',a.lat==null?'':a.lat,a.lon==null?'':a.lon,_fbMap[a.id]||'',a.link||''])];
@@ -2194,7 +2209,7 @@ const Boot = {
   },
 };
 
-if(Store.get(Store.authKey)) openApp();
+if(Store.get(Store.authKey)){ UNLOCKED=true; openApp(); }
 
 /* Desktop command center: map is pinned via CSS, so the tab column defaults to
    the leads feed (the Map tab is hidden at this width). */

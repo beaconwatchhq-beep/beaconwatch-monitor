@@ -17,6 +17,7 @@ const GEOCODE_CACHE_PATH = path.join(__dirname, '..', 'state', 'geocode-cache.js
 
 // Keep enough history for a monthly digest window (~30 days of activity).
 const LOG_RETENTION = 1000;
+const LOG_MAX_AGE_DAYS = 30;
 
 // Nominatim's usage policy caps unauthenticated callers at 1 req/sec.
 const GEOCODE_RATE_MS = 1000;
@@ -483,7 +484,17 @@ async function main() {
     dedupKeys.add(k);
     mergedLog.push(e);
   }
-  saveJSON(ALERTS_LOG_PATH, mergedLog.slice(0, LOG_RETENTION));
+  // Keep the hard cap, and also drop anything older than ~30 days so the feed
+  // is a rolling recent window instead of a slowly-staling backlog. Records
+  // with no timestamp or an unparseable one are kept (never dropped on a bad
+  // date) — only an explicitly old record rolls off.
+  const cutoff = Date.now() - LOG_MAX_AGE_DAYS * 24 * 60 * 60 * 1000;
+  const freshLog = mergedLog.filter(e => {
+    if (!e.timestamp) return true;
+    const t = Date.parse(e.timestamp);
+    return isNaN(t) || t >= cutoff;
+  });
+  saveJSON(ALERTS_LOG_PATH, freshLog.slice(0, LOG_RETENTION));
 
   // Mark everything we just logged as seen so it isn't re-logged next run.
   newEvents.forEach(e => seen.add(e.id));

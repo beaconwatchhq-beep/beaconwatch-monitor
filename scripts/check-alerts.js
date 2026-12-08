@@ -9,6 +9,7 @@
 const fs = require('fs');
 const path = require('path');
 const { classifyBuildingType, extractAlarmCount, extractDepartmentCount } = require('../lib/buildingType.js');
+const usGeo = require('../lib/us-geo.js');
 
 const STATE_PATH = path.join(__dirname, '..', 'state', 'seen-alerts.json');
 const ALERTS_LOG_PATH = path.join(__dirname, '..', 'state', 'alerts-log.json');
@@ -174,82 +175,54 @@ function extractCityState(text = '') {
   return null;
 }
 
-let lastGeocodeCallAt = 0;
-
-// Spec called for the Census Bureau geocoder, but its live API only accepts
-// full street addresses — verified empirically against "Chicago, IL",
-// "Miami, FL", "New York, NY", "Houston, TX" across every benchmark
-// (Public_AR_Current, Public_AR_Census2020) and endpoint variant
-// (onelineaddress, structured address, geographies): all return zero
-// matches, and the structured endpoint rejects a request with no street
-// with "Street address cannot be empty". It has no city-centroid mode, so
-// it can't do what this step needs. Nominatim (OpenStreetMap) resolves
-// city/state text directly and is free/keyless like the Census API would
-// have been; kept to the same 1 req/sec ceiling and a descriptive
-// User-Agent per its usage policy (https://operations.osmfoundation.org/policies/nominatim/).
-async function geocodeCityState(city, state) {
-  const wait = Math.max(0, lastGeocodeCallAt + GEOCODE_RATE_MS - Date.now());
-  if (wait) await new Promise(r => setTimeout(r, wait));
-  lastGeocodeCallAt = Date.now();
-
-  const address = `${city}, ${state}, USA`;
-  const url = `https://nominatim.openstreetmap.org/search`
-    + `?q=${encodeURIComponent(address)}&format=json&countrycodes=us&limit=1`;
-  const res = await fetch(url, {
-    headers: { 'User-Agent': 'beaconwatch-monitor/1.0 (cron geocoder; contact beaconwatchhq@gmail.com)' },
-  });
-  if (!res.ok) throw new Error('Geocoder HTTP ' + res.status);
-  const data = await res.json();
-  const match = data && data[0];
-  if (!match || match.lat == null || match.lon == null) return null;
-  return { lat: parseFloat(match.lat), lon: parseFloat(match.lon) };
+// Finds any US state named in text — a full state name or a 2-letter
+// abbreviation — and returns its abbreviation. Used as the last geocoding
+// fallback (state centroid) when no city can be resolved.
+const STATE_ABBR_RE = /\b(AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC)\b/;
+function stateFromText(text = '') {
+  const low = text.toLowerCase();
+  for (const nm in usGeo.STATE_NAMES) { if (low.includes(nm)) return usGeo.STATE_NAMES[nm]; }
+  const m = text.match(STATE_ABBR_RE);
+  return m ? m[1] : null;
 }
 
-// Mutates each NEWS event in place with city/state/lat/lon/geoPrecision.
-// Geocoder outages or per-item errors are swallowed here (geoPrecision:
-// 'none') so a bad geocoder response never fails the whole cron run.
-async function geocodeNewsEvents(events) {
-  const cache = loadJSON(GEOCODE_CACHE_PATH, {});
-  let dirty = false;
-
+// Resolves each NEWS event's location from headline/description text using a
+// static US gazetteer (no network, no API key). Priority: an explicit
+// "City, ST" (exact city coords, else that state's centroid) -> a bare known
+// US city name -> any US state mentioned (state centroid). Only a total miss
+// leaves coords null / "Location unknown".
+function geocodeNewsEvents(events) {
   for (const e of events) {
-    const cs = extractCityState(stripPublisherSuffix(e.title)) || extractCityState(e.description || '');
-    if (!cs) { e.city = null; e.state = null; e.lat = null; e.lon = null; e.geoPrecision = 'none'; e.area = 'Location unknown'; continue; }
+    const title = stripPublisherSuffix(e.title || '');
+    const desc = e.description || '';
+    let r = null;
 
-    e.city = cs.city;
-    e.state = cs.state;
-    // `area` is the human-readable display string every part of the app
-    // already reads (map popup, search, territory match, CSV export). A
-    // resolved city/state is real information even when the coordinate
-    // lookup below fails, so it's never re-blanked to "Location unknown"
-    // past this point — only a total extraction miss (above) gets that.
-    e.area = `${cs.city}, ${cs.state}`;
-    const key = `${cs.city}, ${cs.state}`.toLowerCase();
-
-    if (Object.prototype.hasOwnProperty.call(cache, key)) {
-      const hit = cache[key];
-      e.lat = hit ? hit.lat : null;
-      e.lon = hit ? hit.lon : null;
-      e.geoPrecision = hit ? 'city' : 'none';
-      continue;
+    const cs = extractCityState(title) || extractCityState(desc);
+    if (cs) {
+      const c = usGeo.cityStateCoords(cs.city, cs.state);
+      if (c) r = { city: cs.city, state: cs.state, lat: c.lat, lon: c.lon, precision: c.precision };
+    }
+    if (!r) {
+      const k = usGeo.findKnownCity(title) || usGeo.findKnownCity(desc);
+      if (k) r = { city: k.city, state: k.state, lat: k.lat, lon: k.lon, precision: 'city' };
+    }
+    if (!r) {
+      const st = stateFromText(title) || stateFromText(desc);
+      if (st && usGeo.STATE_CENTROIDS[st]) {
+        const c = usGeo.STATE_CENTROIDS[st];
+        r = { city: null, state: st, lat: c[0], lon: c[1], precision: 'state' };
+      }
     }
 
-    try {
-      const coords = await geocodeCityState(cs.city, cs.state);
-      cache[key] = coords;
-      dirty = true;
-      e.lat = coords ? coords.lat : null;
-      e.lon = coords ? coords.lon : null;
-      e.geoPrecision = coords ? 'city' : 'none';
-    } catch (err) {
-      console.log('GEOCODE: error for', key, err.message);
-      e.lat = null; e.lon = null; e.geoPrecision = 'none';
-      // Don't cache: a transient fetch error isn't a real "no match", so
-      // leave it uncached to retry on the next cron run.
+    if (r) {
+      e.city = r.city; e.state = r.state; e.lat = r.lat; e.lon = r.lon;
+      e.geoPrecision = r.precision;
+      e.area = r.city ? `${r.city}, ${r.state}` : r.state;
+    } else {
+      e.city = null; e.state = null; e.lat = null; e.lon = null;
+      e.geoPrecision = 'none'; e.area = 'Location unknown';
     }
   }
-
-  if (dirty) saveJSON(GEOCODE_CACHE_PATH, cache);
 }
 
 let lastCensusCallAt = 0;
@@ -451,7 +424,7 @@ async function main() {
   // never fail the whole run, so this step's own per-item errors already
   // fail soft, and this is a second net around the entire step.
   try {
-    await geocodeNewsEvents(newEvents.filter(e => e.source === 'NEWS'));
+    geocodeNewsEvents(newEvents.filter(e => e.source === 'NEWS'));
   } catch (err) {
     console.error('Geocode step error:', err.message);
   }

@@ -291,6 +291,10 @@ async function geocodeFirmsEvents(events) {
   if (dirty) saveJSON(GEOCODE_CACHE_PATH, cache);
 }
 
+// Aftermath / retrospective / political-coverage phrases that follow a real
+// loss but are not themselves a fresh job to chase. Dropped at the news filter.
+const NEWS_EXCLUDE = /(oversight|report shows|survey finds|secures federal|signs bills|days later|months later|want answers|things to know|anniversary)/i;
+
 const NEWS_CATEGORIES = [
   {
     hazard: 'flood',
@@ -332,7 +336,7 @@ async function fetchNewsAlerts() {
           .replace('<![CDATA[', '').replace(']]>', '').replace(/<[^>]+>/g, '').trim();
         return { title, link, description };
       })
-      .filter(a => a.title && a.link && cat.hint.test(a.title))
+      .filter(a => a.title && a.link && cat.hint.test(a.title) && !NEWS_EXCLUDE.test(a.title))
       .map(a => ({
         id: `news_${cat.hazard}_${a.link}`,
         source: 'NEWS',
@@ -484,12 +488,30 @@ async function main() {
     dedupKeys.add(k);
     mergedLog.push(e);
   }
+
+  // Cap aftermath pile-ups: at most 2 city-resolved NEWS leads per (hazard,
+  // city) within any 7-day window, so one big event (e.g. a single LA
+  // warehouse fire covered by a dozen outlets) can't flood the feed. Weather
+  // and location-unknown leads pass through untouched. mergedLog is newest
+  // first, so the two kept per group are the most recent.
+  const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+  const cityCatKept = {};
+  const cappedLog = mergedLog.filter(e => {
+    if (e.source !== 'NEWS' || !e.city) return true;
+    const key = `${e.hazard}|${(e.city || '').toLowerCase()},${(e.state || '').toLowerCase()}`;
+    const t = Date.parse(e.timestamp) || 0;
+    const kept = cityCatKept[key] || (cityCatKept[key] = []);
+    if (kept.filter(x => Math.abs(x - t) <= SEVEN_DAYS_MS).length >= 2) return false;
+    kept.push(t);
+    return true;
+  });
+
   // Keep the hard cap, and also drop anything older than ~30 days so the feed
   // is a rolling recent window instead of a slowly-staling backlog. Records
   // with no timestamp or an unparseable one are kept (never dropped on a bad
   // date) — only an explicitly old record rolls off.
   const cutoff = Date.now() - LOG_MAX_AGE_DAYS * 24 * 60 * 60 * 1000;
-  const freshLog = mergedLog.filter(e => {
+  const freshLog = cappedLog.filter(e => {
     if (!e.timestamp) return true;
     const t = Date.parse(e.timestamp);
     return isNaN(t) || t >= cutoff;

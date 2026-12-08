@@ -89,12 +89,18 @@ function classifyHazard(event = '') {
 async function fetchFireAlerts() {
   const key = process.env.FIRMS_MAP_KEY;
   if (!key) {
-    console.log('FIRMS_MAP_KEY not set, skipping satellite fire tracking.');
+    console.warn('[FIRMS] FIRMS_MAP_KEY is NOT set — the satellite fire source is DISABLED and '
+      + 'contributes 0 events. Add the FIRMS_MAP_KEY repo secret (free MAP_KEY from '
+      + 'https://firms.modaps.eosdis.nasa.gov/api/map_key/) to enable it.');
     return [];
   }
   const url = `https://firms.modaps.eosdis.nasa.gov/api/area/csv/${key}/VIIRS_SNPP_NRT/-125,24,-66,50/1`;
   const res = await fetch(url);
-  if (!res.ok) throw new Error('FIRMS fetch failed: ' + res.status);
+  if (!res.ok) {
+    console.warn(`[FIRMS] API returned HTTP ${res.status} — no fire detections logged this run `
+      + `(a 401/403 usually means an invalid or expired MAP_KEY).`);
+    return [];
+  }
   const csv = await res.text();
   const lines = csv.trim().split('\n');
   if (lines.length < 2) return [];

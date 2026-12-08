@@ -295,6 +295,26 @@ async function geocodeFirmsEvents(events) {
 // loss but are not themselves a fresh job to chase. Dropped at the news filter.
 const NEWS_EXCLUDE = /(oversight|report shows|survey finds|secures federal|signs bills|days later|months later|want answers|things to know|anniversary)/i;
 
+// Positive US-location gate + freshness. A news lead must (a) name a US
+// location — a state name/abbreviation or a known US city, in the headline or
+// publisher (usGeo.mentionsUS) — rather than being filtered by a foreign
+// blocklist; (b) be published within the last 7 days; and (c) not reference a
+// prior year in the headline, which marks a retrospective (e.g. a 2016 Ghost
+// Ship anniversary piece), not a fresh loss.
+const CURRENT_YEAR = new Date().getFullYear();
+function hasOldYear(title = '') {
+  const re = /\b(19\d{2}|20\d{2})\b/g;
+  let m;
+  while ((m = re.exec(title))) { if (parseInt(m[1], 10) < CURRENT_YEAR) return true; }
+  return false;
+}
+function isRecentLead(pubDate) {
+  if (!pubDate) return true;           // missing date: don't drop on absent data
+  const t = Date.parse(pubDate);
+  if (isNaN(t)) return true;
+  return (Date.now() - t) <= 7 * 24 * 60 * 60 * 1000;
+}
+
 const NEWS_CATEGORIES = [
   {
     hazard: 'flood',
@@ -334,9 +354,12 @@ async function fetchNewsAlerts() {
         const link = (block.match(/<link>([\s\S]*?)<\/link>/) || [, ''])[1].trim();
         const description = (block.match(/<description>([\s\S]*?)<\/description>/) || [, ''])[1]
           .replace('<![CDATA[', '').replace(']]>', '').replace(/<[^>]+>/g, '').trim();
-        return { title, link, description };
+        const pubDate = (block.match(/<pubDate>([\s\S]*?)<\/pubDate>/) || [, ''])[1].trim();
+        return { title, link, description, pubDate };
       })
-      .filter(a => a.title && a.link && cat.hint.test(a.title) && !NEWS_EXCLUDE.test(a.title))
+      .filter(a => a.title && a.link && cat.hint.test(a.title) && !NEWS_EXCLUDE.test(a.title)
+        && isRecentLead(a.pubDate) && !hasOldYear(a.title)
+        && usGeo.mentionsUS(`${a.title} ${a.description || ''}`))
       .map(a => ({
         id: `news_${cat.hazard}_${a.link}`,
         source: 'NEWS',

@@ -420,12 +420,29 @@ function classifyLead(e) {
   else if (alarmCount === 3 || departmentCount >= 3) lossScale = 'large';
   else if (alarmCount === 1 || alarmCount === 2) lossScale = 'medium';
 
+  // Scored severity for non-NWS leads (NWS carries its own API severity, which
+  // the log mapping keeps). Driven by the dollar figure in the text plus loss
+  // keywords, so a 4-alarm total loss and a minor fire no longer read alike.
+  const dollar = extractDollarAmount(e.title || '') || extractDollarAmount(extra || '');
+  const bigMoney = /(billion|\bmillion\b|\$\s?\d[\d,.]*\s?(b|m)\b)/i.test(dollar || '');
+  let scoredSeverity;
+  if (lossScale === 'major' || bigMoney || /\b(collapse|collapsed|total\s+loss|leveled|explosion|mass\s+casualt)/i.test(alarmText)) {
+    scoredSeverity = 'Extreme';
+  } else if (lossScale === 'large' || dollar || /\b(multi-?alarm|evacuat|destroyed|displaced|injur)/i.test(alarmText)) {
+    scoredSeverity = 'Severe';
+  } else if (lossScale === 'medium' || /\b(damage|blaze|battl|crews)/i.test(alarmText)) {
+    scoredSeverity = 'Moderate';
+  } else {
+    scoredSeverity = 'Minor';
+  }
+
   return {
     buildingType: cls.buildingType,
     typeConfidence: cls.typeConfidence,
     alarmCount,
     departmentCount,
     lossScale,
+    scoredSeverity,
     commercial: COMMERCIAL_BUILDING_TYPES.has(cls.buildingType),
   };
 }
@@ -479,7 +496,7 @@ async function main() {
     hazard: e.hazard,
     title: e.title,
     area: e.area,
-    severity: e.severity,
+    severity: e.source === 'NWS' ? e.severity : (e.scoredSeverity || e.severity),
     headline: e.headline,
     link: e.link,
     source: e.source,

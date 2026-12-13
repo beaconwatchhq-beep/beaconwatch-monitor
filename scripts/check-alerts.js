@@ -293,7 +293,9 @@ async function geocodeFirmsEvents(events) {
 
 // Aftermath / retrospective / political-coverage phrases that follow a real
 // loss but are not themselves a fresh job to chase. Dropped at the news filter.
-const NEWS_EXCLUDE = /(oversight|report shows|survey finds|secures federal|signs bills|days later|months later|want answers|things to know|anniversary)/i;
+// NOTE: "investigation underway" is deliberately NOT excluded — it usually
+// marks a fresh event (a fire that just happened), not a retrospective.
+const NEWS_EXCLUDE = /(oversight|report shows|survey finds|secures federal|signs bills|(days|weeks|months|years) (later|after)|want answers|things to know|anniversary|fallout|newly obtained|dispatch audio|lawsuit|suing|sued)/i;
 
 // Positive US-location gate + freshness. A news lead must (a) name a US
 // location — a state name/abbreviation or a known US city, in the headline or
@@ -529,19 +531,27 @@ async function main() {
     mergedLog.push(e);
   }
 
-  // Cap aftermath pile-ups: at most 2 city-resolved NEWS leads per (hazard,
-  // city) within any 7-day window, so one big event (e.g. a single LA
-  // warehouse fire covered by a dozen outlets) can't flood the feed. Weather
-  // and location-unknown leads pass through untouched. mergedLog is newest
-  // first, so the two kept per group are the most recent.
+  // Collapse same-event multi-outlet coverage, then cap aftermath pile-ups.
+  // (1) At most ONE city-resolved NEWS lead per (hazard, city, calendar day):
+  //     two outlets writing different headlines for the same fire share a day
+  //     and city, so the exact-title dedup above misses them but this catches
+  //     them. (2) Then at most 2 per (hazard, city) in any 7-day window, so one
+  //     big event covered across several days still can't flood the feed.
+  // Weather and location-unknown leads pass through untouched. mergedLog is
+  // newest first, so the surviving leads are the most recent.
   const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
   const cityCatKept = {};
+  const dayCityCatSeen = new Set();
   const cappedLog = mergedLog.filter(e => {
     if (e.source !== 'NEWS' || !e.city) return true;
     const key = `${e.hazard}|${(e.city || '').toLowerCase()},${(e.state || '').toLowerCase()}`;
     const t = Date.parse(e.timestamp) || 0;
+    const day = (e.timestamp || '').slice(0, 10);
+    const dayKey = `${key}|${day}`;
+    if (day && dayCityCatSeen.has(dayKey)) return false; // same event, another outlet/day
     const kept = cityCatKept[key] || (cityCatKept[key] = []);
     if (kept.filter(x => Math.abs(x - t) <= SEVEN_DAYS_MS).length >= 2) return false;
+    if (day) dayCityCatSeen.add(dayKey);
     kept.push(t);
     return true;
   });

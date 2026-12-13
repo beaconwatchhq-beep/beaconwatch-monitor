@@ -1,12 +1,4 @@
 [
-  "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d75fea46564723c3fd166e0f8ad29b4b8dc99c3c.001.1",
-  "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.30484c5ef1345a0f0dfbeb0fbc35c0ed185710f3.001.1",
-  "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d3ab7990d7a4d75a60bb6ebc073959a1d17351fd.002.1",
-  "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.021582e28b4dedd451683a41787fb208b3168f85.002.1",
-  "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.021582e28b4dedd451683a41787fb208b3168f85.005.1",
-  "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.021582e28b4dedd451683a41787fb208b3168f85.003.1",
-  "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.021582e28b4dedd451683a41787fb208b3168f85.004.1",
-  "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.8442d3e0a74c53c9419e8a296caf97258442f49a.001.1",
   "news_flood_https://news.google.com/rss/articles/CBMiywFBVV95cUxPajVHOWpWTmYxaGVDRVkwWUQ1SXdaZFVJQjBzeGZadE80NEFRZlVSTWVKekpyQ3lkbzY3X1JDVlN5bXdKLVh3TVVtc3JuOVFJVW01YmhOQjF0RFQxTlMzZ181bzlWYnE5Ulk4cEkxQzRyMEs4NHhaekRjN3h1N1lmMkM0VGNFb25Sb0s4ZHdJWFY2NC1tc0lzU19hNHU3ZDhBVnNGaGlkbV9CdzJTN0xFcU8yblBBTXVtdFJzTlRpTUFsY2s4bUZnSHRvY9IBywFBVV95cUxPajVHOWpWTmYxaGVDRVkwWUQ1SXdaZFVJQjBzeGZadE80NEFRZlVSTWVKekpyQ3lkbzY3X1JDVlN5bXdKLVh3TVVtc3JuOVFJVW01YmhOQjF0RFQxTlMzZ181bzlWYnE5Ulk4cEkxQzRyMEs4NHhaekRjN3h1N1lmMkM0VGNFb25Sb0s4ZHdJWFY2NC1tc0lzU19hNHU3ZDhBVnNGaGlkbV9CdzJTN0xFcU8yblBBTXVtdFJzTlRpTUFsY2s4bUZnSHRvYw?oc=5",
   "news_flood_https://news.google.com/rss/articles/CBMilgFBVV95cUxNaTJVWENNUWhyYXY3SFpvZGFoalBRem5heWVjZC1OMldvcEpmVzdzMExxZHMtUWN6Y2lWWGtzOVVfdDFPaGpaWVRBUDhTZk5DX0tGbGdMd28wV21GM1ZBOTZUeFVhcE4tVGVuc2oyeVBZRk12Y2pNUUt4RVN2eDlYbE13U3JSWWEwZWp1dWNMTzI4TVVDbGc?oc=5",
   "news_flood_https://news.google.com/rss/articles/CBMi2AFBVV95cUxNVEVvTFNUVXR6THpZUEdTbk00a2I2Nlc5eWpRanFLWXFGTUppajJhNXNlU3NxdHBQMXFoendrMHJRUFhfUGdhVlc3U0FQOVFncTlNNVJkM3drVEc2LWNQVWhpNTVyemluRzk4MEdxbjlVQU4wSk1LdVhqM25UTXhhbENIQ2luTEdBVVdzY3AzemZ0ZlFCamFYNEJsUDNvdnhsNnloOURSWFJCMlpCX0VjbGlSdnpEbjVJejJZLVRZRWJlNFJPV3JRdzNMOGg3VVpVUjJUalFBajI?oc=5",
@@ -1998,5 +1990,13 @@
   "news_fire_https://news.google.com/rss/articles/CBMinAFBVV95cUxQd2RNSVo2V0poZk9zR3VGQnV6cFVPNzRlNmpIc3JZQUVWdjJyX1hHeHk0V0l4SG9jcV84R1RvYWxjeWFqU2Y0Z1Z5V0MySWhZS3pNNUVWZnFzODBVNnBoRkp3dXR2bUZmdlN3UWFsTHhJdEx2OHhsYlJPY3hndTlNdzc5d1RKY3BOUkNWQTZYU1pyMWpqZGlqR2ZoTWM?oc=5",
   "news_fire_https://news.google.com/rss/articles/CBMiggFBVV95cUxPX1B1cEhBWTJwWkJXakl0TGVoc0wwY2Qza2RXUU5BOUtZWVl5LUFwVkd5WTdzQWlKNGx1a1pkUlZQZ0ZQTTgwbDZidlFaZUducWVLNDUweGp2Y3d1SVVxb056OXhxa0tZR2dfN2o5eWRfdm9qeVhRczMwNjFmeUZ4bF9B0gGHAUFVX3lxTFBqblJXOGZuei1EV3FPd005b3VjbnVDc0swLXVPM2FMMkNIa2RWWWlpS1ZzYmtDMy1ncjNMRFhaT2lKY2RQUTdjXzM1U29GUGtIcU9qazJuckIwU1gtRWZJeURXLVIyV2xUeWozczBkOXdyWEN0bXpyQ3I4LVluZlNpQzBFcWkwWQ?oc=5",
   "news_stormdamage_https://news.google.com/rss/articles/CBMi6gFBVV95cUxQcl9WTGRfUDBtd1pXcVlLWnlpYmUxZkl3VktWZDRObGtwalEzOEhzVXQwRHdnMDg0Z0xIV2hFTXMxQk9tZkJKREVRQnZiSFhWU1UwcW0wcmNHNjc5SFhlUzJPcmZ3MFdPUEhaaGtaTWdfdDEwUWNZX2lCSFliQktSTWlFTDYxMlZodXIyZEJTVHF1UFZsM0FsNXM2RXdWc3VGXzZoWkJPQTA1UEQya1pPdGU5cFhiaEpIbk1hZ2F6RmdOQ1F6WWZBaFg1VlRuc1lpSlVEeXR0TjMtNFJsZDZzVWR0c081LUQxOXc?oc=5",
-  "news_stormdamage_https://news.google.com/rss/articles/CBMipgFBVV95cUxQanRwb202VEJoZ2hoYTVtSDhMMlV2UEVVdnNUOGVpbzdmM3dMVkxqNF8wWlRtQUhoMWQ5SmMxYmtrOHlGRzdObkNVQ0Y4MjFTWlZxTjR4WUVReFhEX3R2X1YxdlJjNDJUblJMZlE1aUt0dW9jN2FFd3JrY0I4ZHUtdnRTMEpVbklaVnFtd2FnOFBWdmVjSXZUM3NEaTdQRnFJcFBpN1FB?oc=5"
+  "news_stormdamage_https://news.google.com/rss/articles/CBMipgFBVV95cUxQanRwb202VEJoZ2hoYTVtSDhMMlV2UEVVdnNUOGVpbzdmM3dMVkxqNF8wWlRtQUhoMWQ5SmMxYmtrOHlGRzdObkNVQ0Y4MjFTWlZxTjR4WUVReFhEX3R2X1YxdlJjNDJUblJMZlE1aUt0dW9jN2FFd3JrY0I4ZHUtdnRTMEpVbklaVnFtd2FnOFBWdmVjSXZUM3NEaTdQRnFJcFBpN1FB?oc=5",
+  "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.adaeb9691e71f9a95ea94c4f9f2671458f52b4b4.001.1",
+  "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.2fe77dc000d9d9952da80c13d33a0667c2b06655.001.1",
+  "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.9c4b7bfc1d78221d810203aaeabbdaf2b0663d0e.001.1",
+  "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.0d851d7345249634779b0b84734fe31ff42d2526.001.1",
+  "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d3afc22479f98da372d2d787b989d9953a6fa984.001.1",
+  "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.18f01b24f9120ee20b9f25b97efb7646546d0d5b.001.1",
+  "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.299e0cb5322fbbb1c5bfbbdb03ef2734ec4aa36e.001.1",
+  "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.74ee79b82115dbdbed7627ef91f7e9887fb00af6.001.1"
 ]

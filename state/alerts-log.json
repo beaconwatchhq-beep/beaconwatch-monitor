@@ -1,12 +1,12 @@
 [
   {
-    "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.b971494152ac0dec6cac4613252568fe8763c61b.001.3",
+    "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.9ca5823b11d8020a6227819f0ffa9c42b25ce453.001.1",
     "hazard": "flood",
     "title": "Coastal Flood Warning",
     "area": "San Luis Obispo County Beaches; Santa Barbara County Central Coast Beaches",
     "severity": "Severe",
-    "headline": "Coastal Flood Warning issued December 19 at 9:04PM PST until December 21 at 10:00AM PST by NWS Los Angeles/Oxnard CA",
-    "link": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.b971494152ac0dec6cac4613252568fe8763c61b.001.3",
+    "headline": "Coastal Flood Warning issued December 20 at 2:48AM PST until December 21 at 10:00AM PST by NWS Los Angeles/Oxnard CA",
+    "link": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.9ca5823b11d8020a6227819f0ffa9c42b25ce453.001.1",
     "source": "NWS",
     "lat": null,
     "lon": null,
@@ -20,7 +20,7 @@
     "departmentCount": null,
     "lossScale": null,
     "commercial": false,
-    "timestamp": "2026-12-20T07:13:08.025Z"
+    "timestamp": "2026-12-20T13:16:06.467Z"
   },
   {
     "id": "news_flood_https://news.google.com/rss/articles/CBMipwFBVV95cUxORFVxSm5CTzRZRUhqb1JvRTJrbWtYNWRTcjR0NVNFaDlxWWloVFVJaEtmOFhkUzZCUnk5NWx5SmJrX2R1UzZidUlDV0VkRDdFd214VDVvMFlSRWowU1UzeDNCVnRrcGozOXVzUTV3dFVQSllWX1ZBV3ZNUWY4dTB0V0VKWHgwTEdIYkxQTDV1V3M5YUUzZ0x6cTd0Y3FsSjdXUmFFT20zd9IBrAFBVV95cUxPcU94dVM0UW1PRzg0YnVZZ0w5Z202YVVPNDZrSWxhWHhySVNrS01ZX1RJb19JT3g2dHJHMkxTYXR2eFRTc3o2dzB1NXlMUllRX1BKa0VGZnJXVloxZG5LNHBfdmk5TkxQVVo5QjF0SkFIZndXSml5MzJOMkFZbTM1cjliVWpfT3FUQlJMYUhZclVzb2hvaHFpenk4Vkd0YUlXWjZRclhieklqamVY?oc=5",

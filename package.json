@@ -2,6 +2,9 @@
   "name": "beaconwatch-monitor",
   "version": "1.0.0",
   "private": true,
+  "scripts": {
+    "test": "node test/lead-quality.test.js"
+  },
   "dependencies": {
     "nodemailer": "^9.0.4",
     "playwright-core": "^1.62.1"

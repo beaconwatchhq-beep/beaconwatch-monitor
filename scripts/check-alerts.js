@@ -58,8 +58,15 @@ async function fetchWeatherAlerts() {
   const data = await res.json();
 
   const target = /(tornado|hurricane|flood|tropical|severe thunderstorm)/i;
+  // Only "Warning"-tier products describe active, on-the-ground conditions.
+  // Watches / Advisories / Statements / Outlooks are forecasts ("flooding is
+  // possible"), not a loss worth chasing, so they never belong in a
+  // large-loss *lead* feed — drop them even when flagged Severe. ("Flood
+  // Watch" is the clearest case: a watch is a forecast, not a job.)
+  const forecastProduct = /\b(watch|advisory|statement|outlook|synopsis)\b/i;
   return (data.features || [])
     .filter(f => target.test(f.properties.event || '')
+      && !forecastProduct.test(f.properties.event || '')
       && (f.properties.severity === 'Extreme' || f.properties.severity === 'Severe'))
     .map(f => {
       const centroid = geometryCentroid(f.geometry);
@@ -293,7 +300,7 @@ async function geocodeFirmsEvents(events) {
 
 // Aftermath / retrospective / political-coverage phrases that follow a real
 // loss but are not themselves a fresh job to chase. Dropped at the news filter.
-const NEWS_EXCLUDE = /(oversight|report shows|survey finds|secures federal|signs bills|days later|months later|want answers|things to know|anniversary)/i;
+const NEWS_EXCLUDE = /(oversight|report shows|survey finds|secures federal|signs bills|days later|months later|want answers|things to know|anniversary|reopen|reopening|returns home|to recovery|one year later|years later|rebuilt|rebuilding|navigates|board of education|leadership change|documentary|premiere|ruled accidental|lawsuit|settlement|study finds|data shows)/i;
 
 // Positive US-location gate + freshness. A news lead must (a) name a US
 // location — a state name/abbreviation or a known US city, in the headline or
@@ -395,11 +402,31 @@ const COMMERCIAL_BUILDING_TYPES = new Set([
 const LOSS_TEXT_RE = /\b(total\s+loss|destroyed|leveled|collapsed|explosion)\b/i;
 
 function classifyLead(e) {
-  // NWS's `headline` is real extra prose distinct from its short `title`
-  // ("Flood Warning"). FIRMS/NEWS `headline` is just a derived copy of
-  // `title` with no new information — `description` (NEWS only, from the
-  // geocoding pass) is the real extra text for those.
-  const extra = e.source === 'NWS' ? e.headline : e.description;
+  // NWS alerts describe an area-wide weather hazard, not a specific
+  // structure, so the building-type classifier has nothing real to match on
+  // them. Worse, an NWS `headline` carries a forecast-office signature
+  // ("...issued ... by NWS State College PA") whose office *city* trips
+  // structure keywords — "State College" matches the 'college' institutional
+  // keyword — and mislabels a bare county flood warning as a commercial
+  // building lead. An NWS weather alert is never a commercial *building*
+  // lead, so it gets no building type and commercial=false. Its displayed
+  // severity still comes from the NWS API (see the log mapping), not scoring.
+  if (e.source === 'NWS') {
+    return {
+      buildingType: 'other',
+      typeConfidence: 'low',
+      alarmCount: null,
+      departmentCount: null,
+      lossScale: null,
+      scoredSeverity: e.severity,
+      commercial: false,
+    };
+  }
+
+  // Only NEWS/FIRMS reach here. `description` (NEWS only, from the geocoding
+  // pass) is the real extra text; FIRMS has none, so `extra` is undefined and
+  // classification runs on the title alone.
+  const extra = e.description;
   const titleText = (e.title || '').toLowerCase();
 
   let cls = classifyBuildingType(titleText);
@@ -564,7 +591,14 @@ async function main() {
   console.log(`Logged ${newEvents.length} new events. No emails sent (digest worker handles delivery).`);
 }
 
-main().catch(err => {
-  console.error('Fatal error:', err);
-  process.exitCode = 1;
-});
+// Only run the live monitor when invoked directly (node check-alerts.js), so
+// the classifiers can be require()'d from tests/validation without triggering
+// a real NWS/FIRMS/News fetch.
+if (require.main === module) {
+  main().catch(err => {
+    console.error('Fatal error:', err);
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { classifyLead, NEWS_EXCLUDE, hasOldYear, isRecentLead, fetchNewsAlerts };
